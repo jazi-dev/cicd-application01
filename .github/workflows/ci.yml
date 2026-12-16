@@ -1,0 +1,71 @@
+name: Application CI
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: session10-app
+
+jobs:
+  test:
+    name: Test application
+    runs-on: [self-hosted, linux, x64, session10]
+
+    steps:
+      - name: Clean previous workspace
+        run: |
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            alpine:3.21 \
+            sh -c 'find /workspace -mindepth 1 -maxdepth 1 -exec rm -rf {} +'
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run unit tests
+        run: |
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --env HOME=/tmp \
+            --env PYTHONDONTWRITEBYTECODE=1 \
+            --volume "$GITHUB_WORKSPACE:/app" \
+            --workdir /app \
+            python:3.13-slim \
+            sh -c "pip install --target /tmp/python-packages --requirement requirements-dev.txt && PYTHONPATH=/tmp/python-packages python -m pytest --verbose -p no:cacheprovider"
+
+  publish:
+    name: Build and push image to ECR
+    needs: test
+    runs-on: [self-hosted, linux, x64, session10]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Log in to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set image name
+        id: image
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: echo "name=${REGISTRY}/${ECR_REPOSITORY}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:latest
+            ${{ steps.image.outputs.name }}:sha-${{ github.sha }}
+          build-args: |
+            APP_VERSION=sha-${{ github.sha }}
