@@ -4,14 +4,14 @@ data "aws_vpc" "default" {
 
 data "aws_availability_zones" "available" {
   state = "available"
-}
+} 
 
 resource "aws_subnet" "fallback" {
   count = 1
 
   vpc_id                  = data.aws_vpc.default.id
   availability_zone       = data.aws_availability_zones.available.names[0]
-  cidr_block              = cidrsubnet(data.aws_vpc.default.cidr_block, 8, 0)
+  cidr_block              = cidrsubnet(data.aws_vpc.default.cidr_block, 8, 48)
   map_public_ip_on_launch = true
 
   tags = {
