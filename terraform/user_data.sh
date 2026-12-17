@@ -22,9 +22,9 @@ sudo --user github-runner ./config.sh \
   --unattended \
   --url "${github_repository_url}" \
   --token "${github_runner_token}" \
-  --name cicd--selfhosted-ec2 \
-  --labels cicd-selfhosted \
+  --name cicd-application01-ec2 \
+  --labels cicd-application01 \
   --replace
 
-./svc.sh install github-runner
-./svc.sh start
+sudo ./svc.sh install github-runner
+sudo ./svc.sh start

@@ -10,13 +10,13 @@ permissions:
   contents: read
 
 env:
-  AWS_REGION: us-east-1
+  AWS_REGION: eu-north-1
   ECR_REPOSITORY: session10-app
 
 jobs:
   test:
     name: Test application
-    runs-on: [self-hosted, linux, x64, session10]
+    runs-on: [self-hosted, linux, x64, cicd-application01]
 
     steps:
       - name: Clean previous workspace
@@ -43,7 +43,7 @@ jobs:
   publish:
     name: Build and push image to ECR
     needs: test
-    runs-on: [self-hosted, linux, x64, session10]
+    runs-on: [self-hosted, linux, x64, cicd-application01]
 
     steps:
       - name: Check out repository
